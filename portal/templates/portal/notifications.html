@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+  <section class="card">
+    <div class="card-head">
+      <h2>Notifikasi</h2>
+      <form method="post" action="{% url 'notifications' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="read-all">
+        <button class="btn btn-outline btn-sm" type="submit">Tandai semua dibaca</button>
+      </form>
+    </div>
+    <div class="card-body">
+      {% for notif in data.results %}
+      <div class="file-row">
+        <span class="file-icon">
+          <svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4"/></svg>
+        </span>
+        <div style="flex:1;min-width:0">
+          <strong style="font-size:.88rem">{{ notif.title }}</strong>
+          <div class="muted" style="font-size:.8rem">{{ notif.message }}</div>
+          <span class="muted" style="font-size:.72rem">{{ notif.created_at|slice:":19"|cut:"T" }}</span>
+        </div>
+        {% if notif.is_read %}
+        <span class="badge badge-muted">dibaca</span>
+        {% else %}
+        <form method="post" action="{% url 'notifications' %}">
+          {% csrf_token %}
+          <input type="hidden" name="id" value="{{ notif.id }}">
+          <button class="btn btn-soft btn-sm" type="submit">Tandai dibaca</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="empty"><strong>Tidak ada notifikasi.</strong>Pemberitahuan peminjaman dan retensi akan muncul di sini.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

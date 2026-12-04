@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <div class="row-between">
+    <div class="pill-tabs">
+      <a class="pill {% if not filters.status %}is-active{% endif %}" href="{% url 'loan_list' %}">Semua</a>
+      <a class="pill {% if filters.status == 'pending' %}is-active{% endif %}" href="{% url 'loan_list' %}?status=pending">Menunggu</a>
+      <a class="pill {% if filters.status == 'approved' %}is-active{% endif %}" href="{% url 'loan_list' %}?status=approved">Disetujui</a>
+      <a class="pill {% if filters.status == 'overdue' %}is-active{% endif %}" href="{% url 'loan_list' %}?status=overdue">Terlambat</a>
+      <a class="pill {% if filters.status == 'returned' %}is-active{% endif %}" href="{% url 'loan_list' %}?status=returned">Dikembalikan</a>
+      <a class="pill {% if filters.status == 'rejected' %}is-active{% endif %}" href="{% url 'loan_list' %}?status=rejected">Ditolak</a>
+    </div>
+    <form method="post" action="{% url 'loan_list' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="refresh">
+      <button class="btn btn-outline btn-sm" type="submit">Perbarui status terlambat</button>
+    </form>
+  </div>
+
+  <div class="grid-2">
+    <section class="card" style="grid-column:1/-1">
+      <div class="card-head">
+        <h2>Daftar Peminjaman</h2>
+        <span class="badge badge-info">{{ data.count }} data</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Arsip</th><th>Peminjam</th><th>Periode</th><th>Status</th><th>Aksi</th></tr>
+          </thead>
+          <tbody>
+            {% for loan in data.results %}
+            <tr>
+              <td class="title-cell">
+                <strong><a href="{% url 'archive_detail' loan.archive %}">{{ loan.archive_title }}</a></strong>
+                <span class="mono">{{ loan.archive_kode }}</span>
+              </td>
+              <td>{{ loan.borrower_name }}<br><span class="muted" style="font-size:.74rem">{{ loan.purpose|truncatechars:48 }}</span></td>
+              <td style="font-size:.8rem">{{ loan.start_date }}<br>→ {{ loan.due_date }}
+                {% if loan.is_overdue %}<br><span style="color:var(--danger)">Terlambat {{ loan.days_overdue }} hari</span>{% endif %}
+              </td>
+              <td><span class="badge {{ loan.status_label|badge_class }}">{{ loan.status_label }}</span></td>
+              <td>
+                <div class="row-wrap">
+                  {% if is_archivist and loan.status == 'pending' %}
+                  <form method="post" action="{% url 'loan_list' %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="approve"><input type="hidden" name="id" value="{{ loan.id }}">
+                    <button class="btn btn-success btn-sm" type="submit">Setujui</button>
+                  </form>
+                  <form method="post" action="{% url 'loan_list' %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="{{ loan.id }}">
+                    <input type="hidden" name="reason" value="Ditolak oleh arsiparis.">
+                    <button class="btn btn-danger btn-sm" type="submit">Tolak</button>
+                  </form>
+                  {% endif %}
+                  {% if loan.status == 'approved' or loan.status == 'overdue' %}
+                  <form method="post" action="{% url 'loan_list' %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="return"><input type="hidden" name="id" value="{{ loan.id }}">
+                    <button class="btn btn-outline btn-sm" type="submit">Kembalikan</button>
+                  </form>
+                  {% endif %}
+                  {% if loan.status == 'rejected' %}<span class="muted" style="font-size:.76rem">{{ loan.rejection_reason|truncatechars:40 }}</span>{% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="empty"><strong>Belum ada peminjaman.</strong>Ajukan dari halaman detail arsip.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if data.total_pages > 1 %}
+      <div class="card-foot row-between">
+        <span class="muted" style="font-size:.8rem">Halaman {{ data.page }} dari {{ data.total_pages }}</span>
+        <div class="pagination">
+          {% if data.previous %}<a href="?{% url_replace page=data.page|add:'-1' %}">‹</a>{% else %}<span class="is-disabled">‹</span>{% endif %}
+          <span class="is-current">{{ data.page }}</span>
+          {% if data.next %}<a href="?{% url_replace page=data.page|add:'1' %}">›</a>{% else %}<span class="is-disabled">›</span>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Ajukan Peminjaman Baru</h2></div>
+    <div class="card-body">
+      <form method="post" action="{% url 'loan_list' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <div class="grid-2">
+          <label class="field" style="grid-column:1/-1">
+            <span>Arsip</span>
+            <select name="archive" required>
+              <option value="">Pilih arsip…</option>
+              {% for item in archives %}
+              <option value="{{ item.id }}">{{ item.kode_arsip }} · {{ item.title|truncatechars:70 }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field"><span>Tanggal pinjam</span><input type="date" name="start_date" required></label>
+          <label class="field"><span>Batas kembali</span><input type="date" name="due_date" required></label>
+          <label class="field" style="grid-column:1/-1"><span>Keperluan</span><textarea name="purpose" required placeholder="Jelaskan keperluan peminjaman"></textarea></label>
+        </div>
+        <button class="btn btn-primary" type="submit">Kirim pengajuan</button>
+      </form>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

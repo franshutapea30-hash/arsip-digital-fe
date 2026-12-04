@@ -1,0 +1,135 @@
+{% load static %}{% load ui %}<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ page_title|default:"Arsip Digital Instansi" }} · Arsip Digital Instansi</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("adi-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% if current_user %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark">ADI</span>
+      <span class="brand-text">
+        <strong>Arsip Digital</strong>
+        <small>Instansi</small>
+      </span>
+    </div>
+
+    <nav class="nav">
+      <p class="nav-label">Utama</p>
+      <a class="nav-item {% if active == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item {% if active == 'archives' %}is-active{% endif %}" href="{% url 'archive_list' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v4H4zM5 8h14v12H5zM9 12h6"/></svg>
+        Arsip
+      </a>
+      <a class="nav-item {% if active == 'categories' %}is-active{% endif %}" href="{% url 'category_list' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7l2 2h7v12H4z"/></svg>
+        Kategori
+      </a>
+      <a class="nav-item {% if active == 'loans' %}is-active{% endif %}" href="{% url 'loan_list' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM10 8h4M10 12h4M10 16h4"/></svg>
+        Peminjaman
+      </a>
+      <a class="nav-item {% if active == 'retention' %}is-active{% endif %}" href="{% url 'retention' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/></svg>
+        Retensi
+      </a>
+
+      <p class="nav-label">Analitik</p>
+      <a class="nav-item {% if active == 'reports' %}is-active{% endif %}" href="{% url 'reports' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Laporan
+      </a>
+      {% if is_admin %}
+      <a class="nav-item {% if active == 'audit' %}is-active{% endif %}" href="{% url 'audit' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>
+        Jejak Audit
+      </a>
+      {% endif %}
+      <a class="nav-item {% if active == 'notifications' %}is-active{% endif %}" href="{% url 'notifications' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4"/></svg>
+        Notifikasi
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="nav-item {% if active == 'profile' %}is-active{% endif %}" href="{% url 'profile' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zM4 21a8 8 0 0 1 16 0"/></svg>
+        Profil
+      </a>
+      <a class="nav-item" href="{% url 'logout' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+        Keluar
+      </a>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuToggle" aria-label="Buka menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="topbar-title">
+        <h1>{{ page_title|default:"Dashboard" }}</h1>
+        <span class="topbar-date">{% now "l, j F Y" %}</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggle" aria-label="Ganti tema" title="Ganti tema terang/gelap">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        </button>
+        <a class="icon-btn only-desktop" href="{% url 'notifications' %}" aria-label="Notifikasi">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20h4"/></svg>
+        </a>
+        <a class="user-chip" href="{% url 'profile' %}">
+          <span class="avatar">{{ current_user.full_name|default:current_user.username|slice:":1"|upper }}</span>
+          <span class="user-meta">
+            <strong>{{ current_user.display_name|default:current_user.username }}</strong>
+            <small>{{ current_user.role|role_label }}</small>
+          </span>
+        </a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if messages %}
+      <div class="toasts" id="toasts">
+        {% for message in messages %}
+        <div class="toast toast-{{ message.tags }}" role="status">
+          <span>{{ message }}</span>
+          <button class="toast-close" aria-label="Tutup">&times;</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+<main class="auth-shell">
+  {% block auth_content %}{% endblock %}
+</main>
+{% endif %}
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

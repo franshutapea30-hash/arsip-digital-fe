@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:620px;margin:40px auto">
+  <div class="card-body" style="text-align:center;padding:36px">
+    <div style="font-size:2.2rem;font-weight:800;color:var(--danger)">{{ error.status_code }}</div>
+    <h2 style="margin-top:6px">Terjadi kesalahan</h2>
+    <p class="muted">{{ error.detail }}</p>
+    <div class="row" style="justify-content:center">
+      <a class="btn btn-primary" href="{% url 'dashboard' %}">Kembali ke dashboard</a>
+      <a class="btn btn-outline" href="javascript:history.back()">Halaman sebelumnya</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

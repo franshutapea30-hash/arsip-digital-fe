@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="stack">
+  <section class="card">
+    <div class="card-head">
+      <h2>{% if mode == 'edit' %}Ubah Arsip{% else %}Tambah Arsip Baru{% endif %}</h2>
+      <a class="btn btn-ghost btn-sm" href="{% url 'archive_list' %}">Kembali</a>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="grid-2">
+          <label class="field" style="grid-column:1/-1">
+            <span>Judul arsip</span>
+            <input type="text" name="title" value="{{ archive.title|default:'' }}" required maxlength="255">
+          </label>
+          <label class="field">
+            <span>Kategori</span>
+            <select name="category" required>
+              <option value="">Pilih kategori…</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if archive.category == cat.id %}selected{% endif %}>{{ cat.code }} · {{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Jenis arsip</span>
+            <select name="archive_type">
+              {% for value, label in archive_types %}
+              <option value="{{ value }}" {% if archive.archive_type == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Klasifikasi keamanan</span>
+            <select name="classification">
+              {% for value, label in classifications %}
+              <option value="{{ value }}" {% if archive.classification == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select name="status">
+              {% for value, label in statuses %}
+              <option value="{{ value }}" {% if archive.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span>Unit kerja</span>
+            <input type="text" name="unit" value="{{ archive.unit|default:'' }}" placeholder="Sekretariat">
+          </label>
+          <label class="field">
+            <span>Lokasi fisik</span>
+            <input type="text" name="lokasi_fisik" value="{{ archive.lokasi_fisik|default:'' }}" placeholder="Rak A-01, Box 12">
+          </label>
+          <label class="field">
+            <span>Tanggal arsip</span>
+            <input type="date" name="tanggal_arsip" value="{{ archive.tanggal_arsip|default:'' }}" required>
+          </label>
+          <label class="field">
+            <span>Masa retensi (tahun)</span>
+            <input type="number" name="retention_years" min="1" max="100" value="{{ archive.retention_years|default:5 }}" required>
+          </label>
+          <label class="field" style="grid-column:1/-1">
+            <span>Tag</span>
+            <input type="text" name="tags" value="{{ archive.tags|default:'' }}" placeholder="sk, kepegawaian, 2026">
+          </label>
+          <label class="field" style="grid-column:1/-1">
+            <span>Deskripsi</span>
+            <textarea name="description" placeholder="Ringkasan isi arsip">{{ archive.description|default:'' }}</textarea>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" type="submit">{% if mode == 'edit' %}Simpan perubahan{% else %}Simpan arsip{% endif %}</button>
+          <a class="btn btn-ghost" href="{% url 'archive_list' %}">Batal</a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

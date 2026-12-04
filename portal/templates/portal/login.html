@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-visual">
+    <span class="brand-mark">ADI</span>
+    <h1>Arsip Digital Instansi</h1>
+    <p>Kelola arsip, berkas digital, peminjaman, retensi, dan audit dalam satu portal.</p>
+    <ul class="auth-points">
+      <li>10 fitur tata kelola arsip</li>
+      <li>Berkas digital dengan checksum SHA-256</li>
+      <li>Alur peminjaman &amp; retensi terukur</li>
+    </ul>
+  </div>
+  <div class="auth-form">
+    <h2>Masuk ke portal</h2>
+    <p class="muted">Gunakan akun instansi Anda.</p>
+    {% if expired %}<div class="alert alert-warning">Sesi berakhir. Silakan masuk kembali.</div>{% endif %}
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" action="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Masuk</button>
+    </form>
+    <p class="auth-foot">Belum punya akun? <a href="{% url 'register' %}">Daftar sebagai staf</a></p>
+    <div class="demo-hint">
+      <strong>Akun demo</strong>
+      <span>admin / Admin12345!</span>
+      <span>arsiparis / Arsip12345!</span>
+      <span>staf / Staf12345!</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

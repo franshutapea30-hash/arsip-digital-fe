@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-card auth-card-single">
+  <div class="auth-form">
+    <h2>Daftar akun staf</h2>
+    <p class="muted">Akun baru otomatis berperan Staf. Arsiparis/admin dapat diatur kemudian.</p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" action="{% url 'register' %}">
+      {% csrf_token %}
+      <div class="grid-2">
+        <label class="field"><span>Username</span><input type="text" name="username" required></label>
+        <label class="field"><span>Nama lengkap</span><input type="text" name="full_name"></label>
+      </div>
+      <label class="field"><span>Email</span><input type="email" name="email"></label>
+      <div class="grid-2">
+        <label class="field"><span>Unit kerja</span><input type="text" name="unit"></label>
+        <label class="field"><span>Telepon</span><input type="text" name="phone"></label>
+      </div>
+      <label class="field"><span>Password (min. 8 karakter)</span><input type="password" name="password" minlength="8" required></label>
+      <button class="btn btn-primary btn-block" type="submit">Daftar</button>
+    </form>
+    <p class="auth-foot">Sudah punya akun? <a href="{% url 'login' %}">Masuk</a></p>
+  </div>
+</div>
+{% endblock %}

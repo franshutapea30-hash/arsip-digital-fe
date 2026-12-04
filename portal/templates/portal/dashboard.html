@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <div class="grid-4">
+    <div class="card stat">
+      <div class="stat-top">
+        <span class="stat-label">Total Arsip</span>
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v4H4zM5 8h14v12H5z"/></svg></span>
+      </div>
+      <span class="stat-value">{{ stats.total_archives }}</span>
+      <span class="stat-foot">{{ stats.by_status.active|default:0 }} aktif · {{ stats.by_status.inactive|default:0 }} inaktif</span>
+    </div>
+    <div class="card stat">
+      <div class="stat-top">
+        <span class="stat-label">Berkas Digital</span>
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5"/></svg></span>
+      </div>
+      <span class="stat-value">{{ stats.total_files }}</span>
+      <span class="stat-foot">{{ stats.storage_display }} tersimpan</span>
+    </div>
+    <div class="card stat">
+      <div class="stat-top">
+        <span class="stat-label">Peminjaman Aktif</span>
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M7 4h10v16H7zM10 8h4M10 12h4"/></svg></span>
+      </div>
+      <span class="stat-value">{{ stats.loans.approved|default:0 }}</span>
+      <span class="stat-foot">{{ stats.loans.pending|default:0 }} menunggu · {{ stats.loans.overdue|default:0 }} terlambat</span>
+    </div>
+    <div class="card stat">
+      <div class="stat-top">
+        <span class="stat-label">Siap Dimusnahkan</span>
+        <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></span>
+      </div>
+      <span class="stat-value">{{ stats.due_for_disposal }}</span>
+      <span class="stat-foot">Melewati jatuh tempo retensi</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2>Tren Arsip 6 Bulan</h2>
+        <span class="badge badge-info">{{ stats.total_users }} pengguna</span>
+      </div>
+      <div class="card-body">
+        <div class="chart">
+          {% for item in trend %}
+          <div class="chart-col">
+            <span class="chart-value">{{ item.count }}</span>
+            <div class="chart-bar" style="height: {{ item.height_px }}px"></div>
+            <span class="chart-label">{{ item.month|slice:"5:7" }}/{{ item.month|slice:"2:4" }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Komposisi Klasifikasi</h2>
+        <a class="btn btn-ghost btn-sm" href="{% url 'reports' %}">Lihat laporan</a>
+      </div>
+      <div class="card-body stack" style="gap:12px">
+        {% for key, label in classifications %}
+        {% with value=stats.by_classification|get_item:key %}
+        <div>
+          <div class="row-between" style="margin-bottom:4px">
+            <span style="font-size:.86rem;font-weight:600">{{ label }}</span>
+            <span class="muted" style="font-size:.8rem">{{ value|default:0 }} arsip</span>
+          </div>
+          <div style="height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden">
+            {% if stats.total_archives %}
+            <div style="height:100%;width:{% widthratio value|default:0 stats.total_archives 100 %}%;background:var(--primary)"></div>
+            {% endif %}
+          </div>
+        </div>
+        {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2>Arsip Terbaru</h2>
+        <a class="btn btn-outline btn-sm" href="{% url 'archive_list' %}">Semua arsip</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Kode</th><th>Judul</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for item in stats.recent_archives %}
+            <tr>
+              <td class="mono">{{ item.kode_arsip }}</td>
+              <td class="title-cell"><a href="{% url 'archive_detail' item.id %}">{{ item.title }}</a>
+                <span>{{ item.category_name }}</span></td>
+              <td><span class="badge {{ item.status_label|badge_class }}">{{ item.status_label }}</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="empty">Belum ada arsip.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Perlu Perhatian</h2>
+        <a class="btn btn-outline btn-sm" href="{% url 'retention' %}">Retensi</a>
+      </div>
+      <div class="card-body">
+        <div class="timeline">
+          {% for item in due.items|slice:":4" %}
+          <div class="timeline-item">
+            <span class="timeline-dot">!</span>
+            <div>
+              <strong style="font-size:.88rem">{{ item.title }}</strong>
+              <div class="muted" style="font-size:.78rem">
+                {{ item.kode_arsip }} · jatuh tempo {{ item.retention_expiry }}
+                {% if item.days_until_expiry < 0 %}· <span style="color:var(--danger)">terlewat {{ item.days_overdue }} hari</span>{% endif %}
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <p class="muted" style="font-size:.86rem;margin:0">Tidak ada arsip yang mendekati jatuh tempo.</p>
+          {% endfor %}
+        </div>
+        {% if notifications %}
+        <div class="divider"></div>
+        <h3 style="font-size:.86rem;margin-bottom:8px">Notifikasi terbaru</h3>
+        {% for notif in notifications %}
+        <div class="row" style="align-items:flex-start;gap:8px;margin-bottom:8px">
+          <span class="badge {% if notif.is_read %}badge-muted{% else %}badge-info{% endif %}">{% if notif.is_read %}dibaca{% else %}baru{% endif %}</span>
+          <div style="font-size:.84rem"><strong>{{ notif.title }}</strong><br><span class="muted">{{ notif.message|truncatechars:90 }}</span></div>
+        </div>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}

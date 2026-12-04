@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <section class="card">
+    <div class="card-body">
+      <form method="get" class="filter-form">
+        <label class="field grow">
+          <span>Cari arsip</span>
+          <input type="search" name="search" value="{{ filters.search|default:'' }}" placeholder="Judul, kode, atau tag…">
+        </label>
+        <label class="field">
+          <span>Kategori</span>
+          <select name="category">
+            <option value="">Semua kategori</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filters.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.code }} · {{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            <option value="">Semua</option>
+            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Aktif</option>
+            <option value="draft" {% if filters.status == 'draft' %}selected{% endif %}>Draf</option>
+            <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inaktif</option>
+            <option value="destroyed" {% if filters.status == 'destroyed' %}selected{% endif %}>Dimusnahkan</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Klasifikasi</span>
+          <select name="classification">
+            <option value="">Semua</option>
+            <option value="public" {% if filters.classification == 'public' %}selected{% endif %}>Terbuka</option>
+            <option value="internal" {% if filters.classification == 'internal' %}selected{% endif %}>Terbatas</option>
+            <option value="confidential" {% if filters.classification == 'confidential' %}selected{% endif %}>Rahasia</option>
+            <option value="secret" {% if filters.classification == 'secret' %}selected{% endif %}>Sangat Rahasia</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Terapkan</button>
+        <a class="btn btn-ghost" href="{% url 'archive_list' %}">Reset</a>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>{{ data.count }} arsip{% if filters.search %} untuk “{{ filters.search }}”{% endif %}</h2>
+      {% if is_archivist %}
+      <a class="btn btn-primary btn-sm" href="{% url 'archive_create' %}">+ Tambah Arsip</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Judul</th>
+            <th>Kategori</th>
+            <th>Klasifikasi</th>
+            <th>Status</th>
+            <th>Retensi</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in data.results %}
+          <tr>
+            <td class="mono">{{ item.kode_arsip }}</td>
+            <td class="title-cell">
+              <strong><a href="{% url 'archive_detail' item.id %}">{{ item.title }}</a></strong>
+              <span>{{ item.get_archive_type_display|default:item.archive_type_label }} · {{ item.unit|default:"—" }}</span>
+            </td>
+            <td>{{ item.category_name }}</td>
+            <td><span class="badge {{ item.classification_label|badge_class }}">{{ item.classification_label }}</span></td>
+            <td><span class="badge {{ item.status_label|badge_class }}">{{ item.status_label }}</span></td>
+            <td style="font-size:.8rem">{{ item.retention_expiry|default:"—" }}</td>
+            <td><a class="btn btn-outline btn-sm" href="{% url 'archive_detail' item.id %}">Detail</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="empty"><strong>Tidak ada arsip ditemukan.</strong>Ubah filter atau tambahkan arsip baru.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if data.total_pages > 1 %}
+    <div class="card-foot row-between">
+      <span class="muted" style="font-size:.8rem">Halaman {{ data.page }} dari {{ data.total_pages }}</span>
+      <div class="pagination">
+        {% if data.previous %}
+        <a href="?{% url_replace page=data.page|add:'-1' %}">‹ Sebelumnya</a>
+        {% else %}<span class="is-disabled">‹ Sebelumnya</span>{% endif %}
+        <span class="is-current">{{ data.page }}</span>
+        {% if data.next %}
+        <a href="?{% url_replace page=data.page|add:'1' %}">Berikutnya ›</a>
+        {% else %}<span class="is-disabled">Berikutnya ›</span>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+</div>
+{% endblock %}

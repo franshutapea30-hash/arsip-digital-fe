@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2>Jadwal Retensi</h2>
+        <span class="badge badge-info">{{ schedules|length }} jadwal</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Kategori</th><th>Aktif</th><th>Inaktif</th><th>Total</th></tr></thead>
+          <tbody>
+            {% for item in schedules %}
+            <tr>
+              <td><strong>{{ item.category_code }}</strong> · {{ item.category_name }}</td>
+              <td>{{ item.active_years }} th</td>
+              <td>{{ item.inactive_years }} th</td>
+              <td><span class="badge badge-muted">{{ item.total_years }} th</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="empty"><strong>Belum ada jadwal retensi.</strong>Tambahkan di samping.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Tambah Jadwal</h2></div>
+      <div class="card-body">
+        {% if is_archivist %}
+        <form method="post" action="{% url 'retention' %}">
+          {% csrf_token %}
+          <label class="field">
+            <span>Kategori</span>
+            <select name="category" required>
+              <option value="">Pilih kategori…</option>
+              {% for cat in categories %}<option value="{{ cat.id }}">{{ cat.code }} · {{ cat.name }}</option>{% endfor %}
+            </select>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>Masa aktif (tahun)</span><input type="number" name="active_years" min="1" value="5" required></label>
+            <label class="field"><span>Masa inaktif (tahun)</span><input type="number" name="inactive_years" min="1" value="5" required></label>
+          </div>
+          <label class="field"><span>Dasar hukum / keterangan</span><textarea name="description" placeholder="JRA instansi tahun 2025"></textarea></label>
+          <button class="btn btn-primary" type="submit">Simpan jadwal</button>
+        </form>
+        {% else %}
+        <p class="muted" style="font-size:.86rem">Hanya arsiparis atau administrator yang dapat mengubah jadwal retensi.</p>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Arsip Siap Dimusnahkan</h2>
+      <span class="badge {% if due.total %}badge-danger{% else %}badge-success{% endif %}">{{ due.total }} arsip</span>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Kode</th><th>Judul</th><th>Kategori</th><th>Jatuh tempo</th><th>Sisa hari</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for item in due.items %}
+          <tr>
+            <td class="mono">{{ item.kode_arsip }}</td>
+            <td class="title-cell"><a href="{% url 'archive_detail' item.id %}">{{ item.title }}</a></td>
+            <td>{{ item.category }}</td>
+            <td>{{ item.retention_expiry }}</td>
+            <td>{% if item.days_until_expiry < 0 %}<span style="color:var(--danger)">terlewat {{ item.days_until_expiry|absval }} hari</span>{% else %}{{ item.days_until_expiry }} hari{% endif %}</td>
+            <td><span class="badge {{ item.status|badge_class }}">{{ item.status }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="empty"><strong>Tidak ada arsip siap dimusnahkan.</strong>Semua arsip masih dalam masa retensi.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+{% endblock %}

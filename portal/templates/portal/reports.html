@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <div class="grid-4">
+    <div class="card stat">
+      <span class="stat-label">Total Arsip</span>
+      <span class="stat-value">{{ stats.total_archives }}</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-label">Berkas</span>
+      <span class="stat-value">{{ stats.total_files }}</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-label">Penyimpanan</span>
+      <span class="stat-value" style="font-size:1.35rem">{{ stats.storage_display }}</span>
+    </div>
+    <div class="card stat">
+      <span class="stat-label">Kategori</span>
+      <span class="stat-value">{{ stats.total_categories }}</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Ekspor Laporan Arsip</h2></div>
+    <div class="card-body">
+      <p class="muted" style="font-size:.88rem">Unduh data arsip dalam format CSV sesuai filter. Berkas dapat dibuka di Excel atau Google Sheets.</p>
+      <form method="get" action="{% url 'report_download' %}" class="filter-form">
+        <label class="field">
+          <span>Status</span>
+          <select name="status">
+            <option value="">Semua</option>
+            <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Aktif</option>
+            <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inaktif</option>
+            <option value="draft" {% if filters.status == 'draft' %}selected{% endif %}>Draf</option>
+            <option value="destroyed" {% if filters.status == 'destroyed' %}selected{% endif %}>Dimusnahkan</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Klasifikasi</span>
+          <select name="classification">
+            <option value="">Semua</option>
+            <option value="public" {% if filters.classification == 'public' %}selected{% endif %}>Terbuka</option>
+            <option value="internal" {% if filters.classification == 'internal' %}selected{% endif %}>Terbatas</option>
+            <option value="confidential" {% if filters.classification == 'confidential' %}selected{% endif %}>Rahasia</option>
+            <option value="secret" {% if filters.classification == 'secret' %}selected{% endif %}>Sangat Rahasia</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Kategori</span>
+          <select name="category">
+            <option value="">Semua</option>
+            {% for cat in categories %}<option value="{{ cat.id }}" {% if filters.category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.code }} · {{ cat.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Unduh CSV</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head"><h2>Arsip per Kategori</h2></div>
+      <div class="card-body stack" style="gap:10px">
+        {% for item in stats.by_category %}
+        <div class="row-between">
+          <span style="font-size:.86rem"><strong>{{ item.code }}</strong> · {{ item.name }}</span>
+          <span class="badge badge-muted">{{ item.count }}</span>
+        </div>
+        {% empty %}
+        <p class="muted" style="font-size:.86rem">Belum ada data.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Status Peminjaman</h2></div>
+      <div class="card-body">
+        <dl class="kv">
+          <dt>Menunggu</dt><dd>{{ stats.loans.pending|default:0 }}</dd>
+          <dt>Disetujui</dt><dd>{{ stats.loans.approved|default:0 }}</dd>
+          <dt>Terlambat</dt><dd>{{ stats.loans.overdue|default:0 }}</dd>
+          <dt>Dikembalikan</dt><dd>{{ stats.loans.returned|default:0 }}</dd>
+          <dt>Siap dimusnahkan</dt><dd>{{ stats.due_for_disposal }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}

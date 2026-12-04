@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="stack">
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2 style="font-size:1.1rem">{{ archive.title }}</h2>
+        <span class="muted mono" style="font-size:.8rem">{{ archive.kode_arsip }}</span>
+      </div>
+      <div class="row-wrap">
+        <span class="badge {{ archive.status_label|badge_class }}">{{ archive.status_label }}</span>
+        <span class="badge {{ archive.classification_label|badge_class }}">{{ archive.classification_label }}</span>
+        {% if is_archivist %}
+        <a class="btn btn-outline btn-sm" href="{% url 'archive_edit' archive.id %}">Ubah</a>
+        <form method="post" action="{% url 'archive_delete' archive.id %}" data-confirm="Hapus arsip ini secara permanen?" style="display:inline">
+          {% csrf_token %}
+          <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-body grid-2">
+      <dl class="kv">
+        <dt>Kategori</dt><dd>{{ archive.category_name }} ({{ archive.category_code }})</dd>
+        <dt>Jenis arsip</dt><dd>{{ archive.archive_type_label }}</dd>
+        <dt>Unit kerja</dt><dd>{{ archive.unit|default:"—" }}</dd>
+        <dt>Lokasi fisik</dt><dd>{{ archive.lokasi_fisik|default:"—" }}</dd>
+        <dt>Tanggal arsip</dt><dd>{{ archive.tanggal_arsip }}</dd>
+        <dt>Masa retensi</dt><dd>{{ archive.retention_years }} tahun</dd>
+      </dl>
+      <dl class="kv">
+        <dt>Jatuh tempo retensi</dt><dd>{{ archive.retention_expiry }}</dd>
+        <dt>Sisa hari</dt>
+        <dd>
+          {% if archive.days_until_expiry < 0 %}
+          <span style="color:var(--danger)">Terlewat {{ archive.days_until_expiry|absval }} hari</span>
+          {% else %}{{ archive.days_until_expiry }} hari{% endif %}
+        </dd>
+        <dt>Dibuat oleh</dt><dd>{{ archive.created_by_name|default:"—" }}</dd>
+        <dt>Dilihat</dt><dd>{{ archive.views_count }} kali</dd>
+        <dt>Tag</dt><dd>{{ archive.tags|default:"—" }}</dd>
+        <dt>Diperbarui</dt><dd>{{ archive.updated_at|slice:":10" }}</dd>
+      </dl>
+      <div style="grid-column:1/-1">
+        <div class="divider"></div>
+        <p style="font-size:.9rem">{{ archive.description|default:"Tidak ada deskripsi." }}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-head">
+        <h2>Berkas Digital</h2>
+        <span class="badge badge-info">{{ archive.files|length }} berkas</span>
+      </div>
+      <div class="card-body">
+        {% for file in archive.files %}
+        <div class="file-row">
+          <span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5"/></svg></span>
+          <div style="flex:1;min-width:0">
+            <strong style="font-size:.86rem;display:block;overflow:hidden;text-overflow:ellipsis">{{ file.original_name }}</strong>
+            <span class="muted" style="font-size:.75rem">{{ file.size_display }} · <span class="mono">{{ file.checksum|slice:":16" }}…</span></span>
+          </div>
+          <div class="row" style="gap:6px">
+            <a class="btn btn-outline btn-sm" href="{% url 'archive_verify' archive.id %}?file_id={{ file.id }}" title="Verifikasi checksum">Verifikasi</a>
+            <a class="btn btn-soft btn-sm" href="{% url 'archive_download' archive.id %}?file_id={{ file.id }}">Unduh</a>
+          </div>
+        </div>
+        {% empty %}
+        <p class="muted" style="font-size:.86rem">Belum ada berkas diunggah.</p>
+        {% endfor %}
+
+        {% if is_archivist %}
+        <div class="divider"></div>
+        <form method="post" action="{% url 'archive_upload' archive.id %}" enctype="multipart/form-data" class="dropzone">
+          {% csrf_token %}
+          <label class="field" style="margin:0">
+            <span>Unggah berkas baru</span>
+            <input type="file" name="file" required data-filename-target="#fileName">
+          </label>
+          <span id="fileName" class="muted" style="font-size:.78rem">Belum ada berkas dipilih</span>
+          <button class="btn btn-primary btn-sm" type="submit">Unggah &amp; hitung checksum</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Ajukan Peminjaman</h2></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'loan_list' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create">
+          <input type="hidden" name="archive" value="{{ archive.id }}">
+          <label class="field">
+            <span>Keperluan</span>
+            <textarea name="purpose" placeholder="Contoh: verifikasi data untuk audit internal" required></textarea>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>Tanggal pinjam</span><input type="date" name="start_date" required></label>
+            <label class="field"><span>Batas kembali</span><input type="date" name="due_date" required></label>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Kirim pengajuan</button>
+        </form>
+        <p class="muted" style="font-size:.76rem;margin-top:10px">Pengajuan akan ditinjau arsiparis sebelum disetujui.</p>
+      </div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}
