@@ -64,6 +64,8 @@ jobs:
           args: >
             -Dsonar.projectKey=franshutapea30-hash_arsip-digital-fe
             -Dsonar.organization=franshutapea30-hash
+            -Dsonar.sources=portal,config
+            -Dsonar.exclusions=**/migrations/**,**/tests.py,**/test_*.py
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
