@@ -60,6 +60,10 @@ jobs:
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v6
+        with:
+          args: >
+            -Dsonar.projectKey=franshutapea30-hash_arsip-digital-fe
+            -Dsonar.organization=franshutapea30-hash
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
